@@ -1,0 +1,49 @@
+# Dependabot: 依存の更新を毎週 PR にする。
+# PR は .github/workflows/dependabot-auto-merge.yml が GitHub の自動 merge に頼み、
+# 必須チェックが通ったものだけ (メジャーも) GitHub が merge する。落ちた PR は merge されずに残る。
+#
+# 対象:
+#   - pip: requirements.txt / requirements-dev.txt (/ 直下)
+#   - docker: Dockerfile のベースイメージ (/ 直下)
+#   - github-actions: .github/workflows/*.yml の uses:
+#   依存のファイルを足したら (別の directory など)、updates に項目を足す。
+#
+# 止め方: 止めたい項目に open-pull-requests-limit: 0 を足す (新しい PR を作らなくなる。
+#   security updates は repo の設定で別に止める)。
+# 消し方: このファイルを消す (開いている Dependabot の PR は Dependabot が閉じる)。
+#   自動 merge の workflow も要らなくなるので一緒に消す。
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+    groups:
+      # 全部の更新 (メジャーを含む) を 1 つの PR にまとめる
+      pip:
+        patterns:
+          - "*"
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+    groups:
+      docker:
+        patterns:
+          - "*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns:
+          - "*"
