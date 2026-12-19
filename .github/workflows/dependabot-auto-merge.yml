@@ -1,0 +1,38 @@
+# Dependabot の PR に、GitHub の自動 merge (auto-merge) を頼む。
+# merge するのは GitHub 自身で、必須チェックが全部通った後だけ。落ちた PR は merge されずに残る。
+# メジャーの更新も対象にする (更新の種類で絞らない)。
+#
+# 動く条件: Dependabot が作った PR だけ (PR の作者が dependabot[bot])。ほかの PR では job が skip される。
+# token: repo 自身の GITHUB_TOKEN (github.token) だけを使う。オーナーの token (secrets) は使わない。
+#   権限は自動 merge を頼むのに要る contents: write と pull-requests: write だけ。
+#
+# 前提 (repo の設定。GitHub の画面で行う):
+#   - Settings > General > Allow auto-merge を有効にする。無効だとこの job は失敗し、PR は残る。
+#   - main の必須チェックに CI (.github/workflows/ci.yml) の Lint & Security と Test を入れる。
+#     必須チェックが無いと自動 merge を頼めずこの job は失敗し、PR は残る
+#     (= 検査を通らずに merge されることはない)。
+#
+# 止め方: Actions の画面でこの workflow を Disable にする (PR は残り、人が merge する)。
+#   頼み済みの自動 merge を外すなら、PR の画面で「Disable auto-merge」を押す。
+# 消し方: このファイルを消す。Dependabot ごとやめるなら .github/dependabot.yml も消す。
+name: dependabot-auto-merge
+
+on: pull_request
+
+# 既定は権限なし。job で要る分だけ足す
+permissions: {}
+
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: 自動 merge を頼む (必須チェックが通ったら GitHub が squash で merge する)
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ github.token }}
